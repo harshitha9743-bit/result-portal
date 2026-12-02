@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Result Portal</title>
+<style>
+  :root { --bg:#f2f6f8; --surface:#fff; --fg:#0f1f2b; --muted:#566874; --line:#d6dfe5;
+          --accent:#0b6e8a; --accent-fg:#fff; --good:#1a7f4b; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b141b; --surface:#13212b; --fg:#e5edf2; --muted:#94a6b2; --line:#243643;
+            --accent:#4cc2e0; --accent-fg:#04202a; --good:#4cc98a; --bad:#ff8a80; color-scheme:dark; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px 16px 40px; background:var(--bg); color:var(--fg);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:880px; margin:0 auto; display:grid; gap:16px; }
+  h1 { font-size:1.5rem; margin:0; } h2 { font-size:1.15rem; margin:0 0 10px; } p { margin:0; }
+  .muted { color:var(--muted); } .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:18px; min-width:0; }
+  .panel.admin { border-top:3px solid var(--accent); }
+  form { display:grid; gap:12px; }
+  label { display:grid; gap:4px; font-size:.78rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  input { font:inherit; font-size:.95rem; color:var(--fg); background:var(--bg); border:1px solid var(--line);
+          border-radius:6px; padding:10px; width:100%; min-width:0; }
+  button { font:inherit; font-weight:600; border-radius:6px; padding:10px 16px; border:1px solid var(--accent);
+           background:var(--accent); color:var(--accent-fg); cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); }
+  button.danger { background:transparent; color:var(--bad); border-color:var(--bad); }
+  button.sm { padding:4px 10px; font-size:.82rem; }
+  input:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .msg { padding:10px 12px; border-radius:6px; font-size:.9rem; border:1px solid var(--line); }
+  .msg.err { color:var(--bad); border-color:var(--bad); } .msg.ok { color:var(--good); border-color:var(--good); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:460px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  th { font-size:.75rem; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .num { text-align:right; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-weight:600; font-size:.8rem; border:1px solid currentColor; }
+  .pass { color:var(--good); } .fail { color:var(--bad); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:14px; }
+  .stat { border:1px solid var(--line); border-radius:6px; padding:10px 12px; background:var(--bg); }
+  .stat b { display:block; font-size:1.3rem; }
+  .stat span { font-size:.75rem; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85em; background:var(--bg); padding:1px 5px; border-radius:4px; border:1px solid var(--line); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="msg"></div>
+
+  <!-- LOGIN SCREEN -->
+  <section id="loginView" class="wrap">
+    <div>
+      <h1>Student Result Portal</h1>
+      <p class="muted">Cloud-based student result management system</p>
+    </div>
+    <div class="cols">
+      <form class="panel admin" id="adminLogin">
+        <h2>Admin login</h2>
+        <label for="au">Username<input id="au" value="admin" autocomplete="username"></label>
+        <label for="ap">Password<input id="ap" type="password" autocomplete="current-password"></label>
+        <button type="submit">Sign in as admin</button>
+        <p class="muted">Demo: <code>admin</code> / <code>admin123</code></p>
+      </form>
+      <form class="panel" id="studentLogin">
+        <h2>Student login</h2>
+        <label for="ss">SRN<input id="ss" class="mono" placeholder="SRN001" autocomplete="username"></label>
+        <label for="sp">Password<input id="sp" type="password" autocomplete="current-password"></label>
+        <button type="submit">View my result</button>
+        <p class="muted">Demo: <code>SRN001</code> / <code>ananya123</code></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ADMIN SCREEN -->
+  <section id="adminView" class="wrap" hidden>
+    <div class="top">
+      <div><h1>Admin dashboard</h1><p class="muted">Add students, set their password and enter marks.</p></div>
+      <button type="button" class="ghost" id="adminLogout">Sign out</button>
+    </div>
+    <form class="panel" id="entry">
+      <h2 id="formTitle">Add student</h2>
+      <div class="grid">
+        <label for="esrn">SRN<input id="esrn" class="mono" required></label>
+        <label for="ename">Name<input id="ename" required></label>
+        <label for="epass">Student password<input id="epass" placeholder="Required for new student"></label>
+      </div>
+      <div class="grid" id="markInputs"></div>
+      <div class="actions">
+        <button type="submit" id="saveBtn">Save student</button>
+        <button type="button" class="ghost" id="cancelEdit" hidden>Cancel</button>
+      </div>
+    </form>
+    <div class="panel">
+      <h2 id="countTitle">Students</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>SRN</th><th>Name</th><th class="num">Total</th><th>Result</th><th>Actions</th></tr></thead>
+          <tbody id="adminRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT SCREEN -->
+  <section id="studentView" class="wrap" hidden>
+    <div class="top">
+      <div><h1 id="sname">Your result</h1><p class="muted" id="ssrn"></p></div>
+      <button type="button" class="ghost" id="studentLogout">Sign out</button>
+    </div>
+    <div class="panel">
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Subject</th><th class="num">Marks</th><th class="num">Grade</th><th>Status</th></tr></thead>
+          <tbody id="studentRows"></tbody>
+        </table>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ---------- helpers ----------
+var SUBJECTS = [];
+var editSrn = null, confirmDel = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+}
+function grade(m) { return m>=90?"O":m>=80?"A+":m>=70?"A":m>=60?"B":m>=50?"C":m>=40?"D":"F"; }
+function summary(s) {
+  var total = s.marks.reduce(function (a, b) { return a + b; }, 0);
+  return { total: total, max: SUBJECTS.length * 100, pct: total / SUBJECTS.length,
+           passed: s.marks.every(function (m) { return m >= 40; }) };
+}
+function showMsg(text, kind) {
+  $("msg").innerHTML = text ? '<div class="msg ' + (kind || "ok") + '" role="alert">' + esc(text) + "</div>" : "";
+}
+function show(view) {
+  ["loginView", "adminView", "studentView"].forEach(function (v) { $(v).hidden = (v !== view); });
+}
+
+// ---------- talks to the backend (server.js) ----------
+function api(method, url, body) {
+  var headers = { "Content-Type": "application/json" };
+  var token = sessionStorage.getItem("token");
+  if (token) headers["Authorization"] = "Bearer " + token;
+  return fetch(url, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) throw new Error(data.error || "Request failed");
+        return data;
+      });
+    });
+}
+
+// ---------- login ----------
+$("adminLogin").addEventListener("submit", function (e) {
+  e.preventDefault();
+  api("POST", "/api/admin/login", { username: $("au").value, password: $("ap").value })
+    .then(function (d) {
+      sessionStorage.setItem("token", d.token); sessionStorage.setItem("role", "admin");
+      showMsg(""); openAdmin();
+    }).catch(function (err) { showMsg(err.message, "err"); });
+});
+
+$("studentLogin").addEventListener("submit", function (e) {
+  e.preventDefault();
+  api("POST", "/api/student/login", { srn: $("ss").value, password: $("sp").value })
+    .then(function (d) {
+      sessionStorage.setItem("token", d.token); sessionStorage.setItem("role", "student");
+      showMsg(""); openStudent();
+    }).catch(function (err) { showMsg(err.message, "err"); });
+});
+
+function logout() {
+  sessionStorage.clear(); editSrn = null; confirmDel = null;
+  $("adminLogin").reset(); $("studentLogin").reset(); $("au").value = "admin";
+  show("loginView");
+}
+$("adminLogout").addEventListener("click", logout);
+$("studentLogout").addEventListener("click", logout);
+
+// ---------- admin ----------
+function openAdmin() { show("adminView"); resetForm(); loadStudents(); }
+
+function loadStudents() {
+  api("GET", "/api/students").then(function (list) {
+    $("countTitle").textContent = "Students (" + list.length + ")";
+    if (!list.length) {
+      $("adminRows").innerHTML = '<tr><td colspan="5" class="muted">No students yet. Add the first one above.</td></tr>';
+      return;
+    }
+    $("adminRows").innerHTML = list.map(function (s) {
+      var r = summary(s);
+      var actions = confirmDel === s.srn
+        ? '<button type="button" class="sm danger" data-del="' + esc(s.srn) + '">Confirm</button> <button type="button" class="sm ghost" data-cancel="1">Cancel</button>'
+        : '<button type="button" class="sm ghost" data-edit="' + esc(s.srn) + '">Edit</button> <button type="button" class="sm danger" data-ask="' + esc(s.srn) + '">Delete</button>';
+      return '<tr><td class="mono">' + esc(s.srn) + '</td><td>' + esc(s.name) + '</td><td class="num">' + r.total + ' / ' + r.max +
+        '</td><td>' + (r.passed ? '<span class="badge pass">Pass</span>' : '<span class="badge fail">Fail</span>') +
+        '</td><td style="white-space:nowrap">' + actions + '</td></tr>';
+    }).join("");
+  }).catch(function (err) { showMsg(err.message, "err"); });
+}
+
+function resetForm() {
+  editSrn = null; $("entry").reset();
+  $("esrn").readOnly = false; $("epass").placeholder = "Required for new student";
+  $("formTitle").textContent = "Add student"; $("saveBtn").textContent = "Save student"; $("cancelEdit").hidden = true;
+}
+$("cancelEdit").addEventListener("click", resetForm);
+
+$("entry").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var marks = SUBJECTS.map(function (_, i) { return Number($("m" + i).value) || 0; });
+  api("POST", "/api/students", {
+    srn: $("esrn").value, name: $("ename").value, password: $("epass").value, marks: marks, update: !!editSrn
+  }).then(function (d) {
+    showMsg((d.updated ? "Updated " : "Added ") + $("ename").value + ".", "ok");
+    resetForm(); loadStudents();
+  }).catch(function (err) { showMsg(err.message, "err"); });
+});
+
+$("adminRows").addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) return;
+  if (b.hasAttribute("data-edit")) {
+    var srn = b.getAttribute("data-edit");
+    api("GET", "/api/students").then(function (list) {
+      var s = list.filter(function (x) { return x.srn === srn; })[0]; if (!s) return;
+      editSrn = s.srn;
+      $("esrn").value = s.srn; $("esrn").readOnly = true; $("ename").value = s.name; $("epass").value = "";
+      $("epass").placeholder = "Leave blank to keep the current password";
+      s.marks.forEach(function (m, i) { $("m" + i).value = m; });
+      $("formTitle").textContent = "Edit " + s.srn; $("saveBtn").textContent = "Save changes"; $("cancelEdit").hidden = false;
+      window.scrollTo(0, 0);
+    });
+  } else if (b.hasAttribute("data-ask")) { confirmDel = b.getAttribute("data-ask"); loadStudents(); }
+  else if (b.hasAttribute("data-cancel")) { confirmDel = null; loadStudents(); }
+  else if (b.hasAttribute("data-del")) {
+    api("DELETE", "/api/students/" + encodeURIComponent(b.getAttribute("data-del")))
+      .then(function () { confirmDel = null; showMsg("Student deleted.", "ok"); loadStudents(); })
+      .catch(function (err) { showMsg(err.message, "err"); });
+  }
+});
+
+// ---------- student ----------
+function openStudent() {
+  api("GET", "/api/me/result").then(function (s) {
+    var r = summary(s);
+    $("sname").textContent = s.name;
+    $("ssrn").textContent = s.srn + " · Your result";
+    $("studentRows").innerHTML = SUBJECTS.map(function (n, i) {
+      var m = s.marks[i];
+      return '<tr><td>' + esc(n) + '</td><td class="num">' + m + ' / 100</td><td class="num"><b>' + grade(m) + '</b></td><td>' +
+        (m >= 40 ? '<span class="badge pass">Pass</span>' : '<span class="badge fail">Fail</span>') + '</td></tr>';
+    }).join("");
+    $("stats").innerHTML =
+      '<div class="stat"><b>' + r.total + ' / ' + r.max + '</b><span>Total</span></div>' +
+      '<div class="stat"><b>' + r.pct.toFixed(1) + '%</b><span>Percentage</span></div>' +
+      '<div class="stat"><b>' + grade(r.pct) + '</b><span>Overall grade</span></div>' +
+      '<div class="stat"><b class="' + (r.passed ? "pass" : "fail") + '">' + (r.passed ? "PASS" : "FAIL") + '</b><span>Result</span></div>';
+    show("studentView");
+  }).catch(function (err) { showMsg(err.message, "err"); logout(); });
+}
+
+// ---------- start ----------
+api("GET", "/api/subjects").then(function (list) {
+  SUBJECTS = list;
+  $("markInputs").innerHTML = list.map(function (n, i) {
+    return '<label for="m' + i + '">' + esc(n) + '<input id="m' + i + '" type="number" min="0" max="100" inputmode="numeric" required></label>';
+  }).join("");
+  var role = sessionStorage.getItem("role");
+  if (role === "admin") openAdmin(); else if (role === "student") openStudent(); else show("loginView");
+}).catch(function () { showMsg("Cannot reach the server. Start it with: node server.js", "err"); });
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+[
+  {
+    "srn": "SRN001",
+    "name": "Ananya Rao",
+    "pass": "bab75dbfc6de055a:db7039d3cfca35268cbd2d756e2b4bf87333fb9eeb70a53e478f3b674e866ef9",
+    "marks": [
+      92,
+      88,
+      95,
+      84,
+      90
+    ]
+  },
+  {
+    "srn": "SRN002",
+    "name": "Rohit Verma",
+    "pass": "8b2941a9db490857:fde46a430ab035c612ed67e36db1a3a970c67da95f4ae3efac36925c285b1623",
+    "marks": [
+      76,
+      68,
+      72,
+      64,
+      35
+    ]
+  },
+  {
+    "srn": "24SUUBECS0732",
+    "name": "Harshitha D",
+    "pass": "bbeec43746f8a178:3171030a5826c9e08f0e249f89fdd3ee69d9294bfa9d57bff48fe1545168c8bd",
+    "marks": [
+      88,
+      99,
+      45,
+      78,
+      90
+    ]
+  }
+]
